@@ -13,10 +13,13 @@ export default function Navbar({ cartCount = 0 }) {
   const { user, logout } = useAuth();
   const [search, setSearch] = useState('');
   const [count, setCount] = useState(cartCount);
+  const [wishlistCount, setWishlistCount] = useState(0);
 
-  // Refresh cart count when route or user changes
   useEffect(() => {
     api.cart.list().then((items) => setCount(items.reduce((s, i) => s + i.quantity, 0))).catch(() => setCount(0));
+  }, [pathname, user]);
+  useEffect(() => {
+    api.wishlist.list().then((items) => setWishlistCount(items.length)).catch(() => setWishlistCount(0));
   }, [pathname, user]);
 
   const totalCount = count ?? cartCount;
@@ -77,6 +80,13 @@ export default function Navbar({ cartCount = 0 }) {
           )}
           <Link href="/orders" className="text-sm font-medium px-3 py-1.5 rounded-sm hover:bg-white/10 transition-colors">
             Orders
+          </Link>
+          <Link href="/wishlist" className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm hover:bg-white/10 transition-colors font-medium" title="Wishlist">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+            <span>Wishlist</span>
+            {wishlistCount > 0 && (
+              <span className="bg-yellow-400 text-gray-900 text-xs font-bold min-w-[1.25rem] h-5 flex items-center justify-center rounded-full px-1.5">{wishlistCount}</span>
+            )}
           </Link>
           <Link href="/cart" className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm hover:bg-white/10 transition-colors font-medium">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>

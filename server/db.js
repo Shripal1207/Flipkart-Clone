@@ -16,11 +16,12 @@ function load() {
       categories: [],
       products: [],
       cart_items: [],
+      wishlist_items: [],
       orders: [],
       order_items: [],
       users: [],
       sessions: [],
-      _id: { categories: 1, products: 1, cart_items: 1, orders: 1, order_items: 1, users: 1 },
+      _id: { categories: 1, products: 1, cart_items: 1, wishlist_items: 1, orders: 1, order_items: 1, users: 1 },
     };
   }
 }
@@ -57,9 +58,11 @@ const db = {
 
 function initDb() {
   const d = db.data;
-  d._id = d._id || { categories: 1, products: 1, cart_items: 1, orders: 1, order_items: 1, users: 1 };
+  const defaultId = { categories: 1, products: 1, cart_items: 1, wishlist_items: 1, orders: 1, order_items: 1, users: 1 };
+  d._id = { ...defaultId, ...d._id };
   d.users = d.users || [];
   d.sessions = d.sessions || [];
+  d.wishlist_items = d.wishlist_items || [];
   db.save();
 }
 

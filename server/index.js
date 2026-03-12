@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const crypto = require('crypto');
@@ -201,6 +202,54 @@ app.delete('/api/cart/:id', (req, res) => {
   const userId = getAuthUserId(req);
   const id = parseInt(req.params.id, 10);
   db.data.cart_items = db.data.cart_items.filter((c) => c.id !== id || c.user_id !== userId);
+  db.save();
+  res.json({ deleted: true });
+});
+
+// ---------- Wishlist ----------
+app.get('/api/wishlist', (req, res) => {
+  const userId = getAuthUserId(req);
+  const items = (db.data.wishlist_items || [])
+    .filter((w) => w.user_id === userId)
+    .map((w) => {
+      const p = db.data.products.find((x) => x.id === w.product_id);
+      if (!p) return null;
+      const images = typeof p.images === 'string' ? (p.images ? JSON.parse(p.images) : []) : p.images || [];
+      return {
+        id: w.id,
+        product_id: p.id,
+        name: p.name,
+        price: p.price,
+        mrp: p.mrp,
+        rating: p.rating,
+        rating_count: p.rating_count,
+        images,
+        stock: p.stock,
+      };
+    })
+    .filter(Boolean);
+  res.json(items);
+});
+
+app.post('/api/wishlist', (req, res) => {
+  const userId = getAuthUserId(req);
+  const { product_id } = req.body || {};
+  if (product_id == null) return res.status(400).json({ error: 'product_id is required' });
+  const p = db.data.products.find((x) => x.id === Number(product_id));
+  if (!p) return res.status(404).json({ error: 'Product not found' });
+  const existing = (db.data.wishlist_items || []).find((w) => w.user_id === userId && w.product_id === p.id);
+  if (existing) return res.status(201).json({ id: existing.id });
+  const id = nextId('wishlist_items');
+  db.data.wishlist_items = db.data.wishlist_items || [];
+  db.data.wishlist_items.push({ id, user_id: userId, product_id: p.id });
+  db.save();
+  res.status(201).json({ id });
+});
+
+app.delete('/api/wishlist/:id', (req, res) => {
+  const userId = getAuthUserId(req);
+  const id = parseInt(req.params.id, 10);
+  db.data.wishlist_items = (db.data.wishlist_items || []).filter((w) => w.id !== id || w.user_id !== userId);
   db.save();
   res.json({ deleted: true });
 });

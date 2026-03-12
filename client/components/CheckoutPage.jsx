@@ -21,7 +21,6 @@ export default function CheckoutPage() {
   const router = useRouter();
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [placing, setPlacing] = useState(false);
   const [form, setForm] = useState(initialForm);
 
   useEffect(() => {
@@ -36,21 +35,16 @@ export default function CheckoutPage() {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.shipping_name?.trim() || !form.shipping_phone?.trim() || !form.shipping_address?.trim() || !form.shipping_pincode?.trim()) {
       alert('Please fill Name, Phone, Address and Pincode.');
       return;
     }
-    setPlacing(true);
-    try {
-      const order = await api.orders.create(form);
-      router.push(`/order/${order.order_id}?order_number=${encodeURIComponent(order.order_number)}`);
-    } catch (err) {
-      alert(err.message || 'Failed to place order');
-    } finally {
-      setPlacing(false);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('checkout_shipping', JSON.stringify(form));
     }
+    router.push('/payment');
   };
 
   if (loading) {
@@ -163,10 +157,9 @@ export default function CheckoutPage() {
             </div>
             <button
               type="submit"
-              disabled={placing}
-              className="w-full mt-6 bg-[#fb641b] text-white font-semibold py-3 rounded hover:bg-[#e55a14] disabled:opacity-70"
+              className="w-full mt-6 bg-[#fb641b] text-white font-semibold py-3 rounded hover:bg-[#e55a14]"
             >
-              {placing ? 'Placing Order...' : 'Place Order'}
+              Continue to Payment
             </button>
           </div>
         </div>

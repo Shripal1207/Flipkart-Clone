@@ -70,6 +70,7 @@ Ensure the backend is running so the frontend can load products and cart.
 
 ### Environment (optional)
 - In `client`, create `.env.local` with `NEXT_PUBLIC_API_URL=http://localhost:5000/api` if your API runs on a different host.
+- **Order confirmation email:** In `server`, copy `.env.example` to `.env` and set `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` (and optionally `SMTP_PORT`, `MAIL_FROM`). Emails are sent only for **logged-in** users (guest orders are not emailed). If SMTP is not set, orders still succeed; no email is sent.
 
 ## Deployment
 

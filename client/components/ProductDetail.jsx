@@ -16,10 +16,32 @@ export default function ProductDetail({ productId }) {
   const [currentImage, setCurrentImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
+  const [wishlistAdding, setWishlistAdding] = useState(false);
+  const [inWishlist, setInWishlist] = useState(false);
+  const [wishlistId, setWishlistId] = useState(null);
 
   useEffect(() => {
     if (!productId) { setProduct(null); setLoading(false); return; }
     api.product(productId).then(setProduct).catch(() => setProduct(null)).finally(() => setLoading(false));
+  }, [productId]);
+
+  useEffect(() => {
+    if (!productId) return;
+    let cancelled = false;
+    api.wishlist
+      .list()
+      .then((items) => {
+        if (cancelled) return;
+        const found = items.find((i) => i.product_id === Number(productId));
+        if (found) {
+          setInWishlist(true);
+          setWishlistId(found.id);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [productId]);
 
   const images = product?.images?.length ? product.images : [null];
@@ -35,6 +57,22 @@ export default function ProductDetail({ productId }) {
     } finally {
       setAdding(false);
     }
+  };
+
+  const addToWishlist = async () => {
+    setWishlistAdding(true);
+    try {
+      if (inWishlist && wishlistId != null) {
+        await api.wishlist.remove(wishlistId);
+        setInWishlist(false);
+        setWishlistId(null);
+      } else {
+        const res = await api.wishlist.add(product.id);
+        setInWishlist(true);
+        setWishlistId(res.id);
+      }
+    } catch (_) {}
+    setWishlistAdding(false);
   };
 
   if (loading) {
@@ -153,20 +191,40 @@ export default function ProductDetail({ productId }) {
               </select>
             </div>
 
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-3 items-center">
+              <div className="flex gap-4 flex-1">
+                <button
+                  onClick={() => addToCartThen('/cart')}
+                  disabled={adding || product.stock < 1}
+                  className="flex-1 border-2 border-[#2874f0] text-[#2874f0] font-semibold py-3 px-6 rounded hover:bg-blue-50 disabled:opacity-50"
+                >
+                  {adding ? 'Adding...' : 'Add to Cart'}
+                </button>
+                <button
+                  onClick={() => addToCartThen('/checkout')}
+                  disabled={adding || product.stock < 1}
+                  className="flex-1 bg-[#fb641b] text-white font-semibold py-3 px-6 rounded hover:bg-[#e55a14] disabled:opacity-50"
+                >
+                  Buy Now
+                </button>
+              </div>
               <button
-                onClick={() => addToCartThen('/cart')}
-                disabled={adding || product.stock < 1}
-                className="flex-1 border-2 border-[#2874f0] text-[#2874f0] font-semibold py-3 px-6 rounded hover:bg-blue-50 disabled:opacity-50"
+                type="button"
+                onClick={addToWishlist}
+                disabled={wishlistAdding}
+                className={`flex items-center gap-2 border ${
+                  inWishlist ? 'border-red-400 text-red-500' : 'border-gray-300 text-gray-700'
+                } font-medium py-3 px-5 rounded hover:bg-gray-50 disabled:opacity-50`}
               >
-                {adding ? 'Adding...' : 'Add to Cart'}
-              </button>
-              <button
-                onClick={() => addToCartThen('/checkout')}
-                disabled={adding || product.stock < 1}
-                className="flex-1 bg-[#fb641b] text-white font-semibold py-3 px-6 rounded hover:bg-[#e55a14] disabled:opacity-50"
-              >
-                Buy Now
+                <svg
+                  className="w-5 h-5"
+                  viewBox="0 0 24 24"
+                  fill={inWishlist ? 'currentColor' : 'none'}
+                  stroke="currentColor"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+                {wishlistAdding ? (inWishlist ? 'Removing...' : 'Adding...') : inWishlist ? 'In Wishlist' : 'Wishlist'}
               </button>
             </div>
 

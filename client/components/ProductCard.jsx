@@ -1,18 +1,77 @@
 'use client';
 
-/** Single product tile: image, name, rating, price, discount badge. Links to product page. */
+/** Single product tile: image, name, rating, price, discount badge, wishlist. Links to product page. */
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { api } from '@/lib/api';
 
 export default function ProductCard({ product }) {
+  const [wishlistAdding, setWishlistAdding] = useState(false);
+  const [inWishlist, setInWishlist] = useState(false);
+  const [wishlistId, setWishlistId] = useState(null);
   const img = product.images?.[0] || '/placeholder-product.png';
   const discount = product.mrp ? Math.round((1 - product.price / product.mrp) * 100) : 0;
+
+  useEffect(() => {
+    let cancelled = false;
+    api.wishlist
+      .list()
+      .then((items) => {
+        if (cancelled) return;
+        const found = items.find((i) => i.product_id === product.id);
+        if (found) {
+          setInWishlist(true);
+          setWishlistId(found.id);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [product.id]);
+
+  const toggleWishlist = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setWishlistAdding(true);
+    try {
+      if (inWishlist && wishlistId != null) {
+        await api.wishlist.remove(wishlistId);
+        setInWishlist(false);
+        setWishlistId(null);
+      } else {
+        const res = await api.wishlist.add(product.id);
+        setInWishlist(true);
+        setWishlistId(res.id);
+      }
+    } catch (_) {}
+    setWishlistAdding(false);
+  };
 
   return (
     <Link
       href={`/product/${product.id}`}
-      className="group block bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-xl hover:border-gray-200 hover:-translate-y-0.5 transition-all duration-200 p-4 h-full flex flex-col"
+      className="group block bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-xl hover:border-gray-200 hover:-translate-y-0.5 transition-all duration-200 p-4 h-full flex flex-col relative"
     >
       <div className="relative aspect-square bg-gray-50 rounded-lg mb-3 overflow-hidden flex items-center justify-center">
+        <button
+          type="button"
+          onClick={toggleWishlist}
+          disabled={wishlistAdding}
+          className={`absolute top-2 right-2 z-10 w-9 h-9 rounded-full bg-white/90 shadow flex items-center justify-center ${
+            inWishlist ? 'text-red-500' : 'text-gray-600 hover:text-red-500'
+          } hover:bg-white disabled:opacity-50`}
+          aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+        >
+          <svg
+            className="w-5 h-5"
+            viewBox="0 0 24 24"
+            fill={inWishlist ? 'currentColor' : 'none'}
+            stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+          </svg>
+        </button>
         {img.startsWith('http') || img.startsWith('/') ? (
           <img
             src={img}

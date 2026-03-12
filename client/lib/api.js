@@ -50,6 +50,11 @@ export const api = {
     update: (id, quantity) => fetchApi(`/cart/${id}`, { method: 'PUT', body: JSON.stringify({ quantity }) }),
     remove: (id) => fetchApi(`/cart/${id}`, { method: 'DELETE' }),
   },
+  wishlist: {
+    list: () => fetchApi('/wishlist'),
+    add: (product_id) => fetchApi('/wishlist', { method: 'POST', body: JSON.stringify({ product_id }) }),
+    remove: (id) => fetchApi(`/wishlist/${id}`, { method: 'DELETE' }),
+  },
   orders: {
     list: () => fetchApi('/orders'),
     get: (id) => fetchApi(`/orders/${id}`),
